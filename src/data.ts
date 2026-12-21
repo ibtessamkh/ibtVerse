@@ -66,7 +66,7 @@ export const projects: Project[] = [
       'Palette in baby blue, red and sunshine yellow, built around the school’s navy, gold and silver logo.',
     ],
     stack: ['Web design', 'Candidate space', 'Responsive', 'Vercel'],
-    note: 'Demo video coming soon.',
+    video: 'media/hafid.mp4', poster: 'media/hafid.jpg', live: 'https://hafid-auto-ecole.vercel.app/',
   },
   {
     id: 'notebook', name: 'My Daily Notebook', kind: 'Web app · Daily planner', year: '2026', vertical: true,
