@@ -115,6 +115,7 @@ export default function App() {
   const [sMode, setSMode] = useState(false)
   const [pick, setPick] = useState(stickers[0])
   const [menu, setMenu] = useState<string | null>(null)
+  const [dockOpen, setDockOpen] = useState(false)
   const zc = useRef(1)
 
   useEffect(() => { document.documentElement.dataset.theme = theme; write('ibt_theme', theme) }, [theme])
@@ -131,7 +132,7 @@ export default function App() {
   }, [sMode, menu])
 
   const open = (id: string, from?: string) => {
-    setMenu(null)
+    setMenu(null); setDockOpen(false)
     setWins((ws) => {
       const z = ++zc.current
       const ex = ws.find((w) => w.id === id)
@@ -208,7 +209,7 @@ export default function App() {
         <div className="mb-r"><Clock /></div>
       </header>
 
-      <div className="stage" onClick={() => menu && setMenu(null)}>
+      <div className="stage" onClick={() => { setDockOpen(false); if (menu) setMenu(null) }}>
         <section className="hello">
           <img className="av" src={asset('avatar.jpg')} alt={profile.name} />
           <small className="role">{profile.role}</small>
@@ -245,12 +246,13 @@ export default function App() {
         </aside>
       </div>
 
-      <nav className="dock" aria-label="Dock">
+      <nav className={'dock' + (dockOpen ? ' open' : '')} aria-label="Dock">
+        <button className="fab" aria-label="Menu" aria-expanded={dockOpen} onClick={() => setDockOpen(!dockOpen)}>{dockOpen ? '✕' : '⌘'}</button>
         {dock.map((d) => (
           <button key={d.id} className="di" title={d.t} aria-label={d.t} onClick={() => open(d.id)}>{d.g}<em>{d.t}</em></button>
         ))}
         <i className="sep" />
-        <button className="di" title="Stickers" aria-label="Stickers" onClick={() => setSMode(true)}>✨<em>Stickers</em></button>
+        <button className="di" title="Stickers" aria-label="Stickers" onClick={() => { setSMode(true); setDockOpen(false) }}>✨<em>Stickers</em></button>
       </nav>
 
       <div className="backdrop" onClick={() => setWins((ws) => { const t = Math.max(0, ...ws.map((y) => y.z)); return ws.filter((x) => x.z !== t) })} />
