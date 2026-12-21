@@ -33,6 +33,15 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    id: 'programmingo', name: 'Programmingo', kind: 'Web app · Learn to code from zero', year: '2026',
+    desc: [
+      'A gamified platform that teaches Python, JavaScript, HTML & CSS and Java from scratch: 32 levels, 256 challenges including hard ones, XP and day streaks, with sign-in by Google or GitHub.',
+      'Each level ends with a mini project the learner writes alone. The next level stays locked until both the challenges and the project are passed.',
+    ],
+    stack: ['HTML · CSS · JavaScript', 'Firebase Auth', 'Pyodide', 'Vercel'],
+    video: 'media/programmingo.mp4', poster: 'media/programmingo.jpg', live: 'https://programmingo.vercel.app/', repo: 'https://github.com/ibtessamkh/programmingo',
+  },
+  {
     id: 'lamsa', name: 'LAMSA | لمسة', kind: 'E-commerce · Artisan tiramisu boutique', year: '2026',
     desc: [
       'A cinematic boutique for an artisan tiramisu brand, in French, Arabic and English, with light and dark themes.',
