@@ -4,7 +4,7 @@ import { asset, notebookTasks, profile, projects, stickers, themes } from './dat
 import { BooksIcon, FolderIcon, GlobeIcon, Glyph, MailIcon, NotebookIcon, PaperIcon, ResumeIcon, ShieldIcon } from './icons'
 import { ContactView, CyberView, EducationView, ExperienceView, LanguagesView, ProjectsView, ProjectView, ResumeView } from './Windows'
 
-type Win = { id: string; title: string; z: number; x: number; y: number; max: boolean; min: boolean }
+type Win = { id: string; from?: string; title: string; z: number; x: number; y: number; max: boolean; min: boolean }
 type Sticker = { e: string; x: number; y: number; r: number }
 
 const read = <T,>(k: string, d: T): T => {
@@ -71,13 +71,13 @@ function Clock() {
   return <span>{n.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {n.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
 }
 
-function Window({ w, focus, close, toggleMax, move, children }: {
-  w: Win; focus: () => void; close: () => void; toggleMax: () => void; move: (x: number, y: number) => void; children: ReactNode
+function Window({ w, focus, close, back, toggleMax, move, children }: {
+  w: Win; focus: () => void; close: () => void; back?: () => void; toggleMax: () => void; move: (x: number, y: number) => void; children: ReactNode
 }) {
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   const down = (e: RPE) => {
     focus()
-    if (w.max || (e.target as HTMLElement).closest('.lights')) return
+    if (w.max || (e.target as HTMLElement).closest('button')) return
     drag.current = { dx: e.clientX - w.x, dy: e.clientY - w.y }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -100,6 +100,8 @@ function Window({ w, focus, close, toggleMax, move, children }: {
           <button className="l g" aria-label="Maximize" onClick={toggleMax} />
         </div>
         <span className="wt">{w.title}</span>
+        {back && <button className="nav back" onClick={back}>‹ Back</button>}
+        <button className="nav x" aria-label="Close" onClick={close}>✕</button>
       </div>
       <div className="body">{children}</div>
     </div>
@@ -128,7 +130,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', k)
   }, [sMode, menu])
 
-  const open = (id: string) => {
+  const open = (id: string, from?: string) => {
     setMenu(null)
     setWins((ws) => {
       const z = ++zc.current
@@ -137,7 +139,7 @@ export default function App() {
       const n = ws.length
       const small = window.innerWidth < 760
       const wide = window.innerWidth
-      return [...ws, { id, title: titleOf(id), z, x: small ? 0 : Math.max(20, (wide - 760) / 2 + n * 26 - 40), y: small ? 28 : 70 + n * 26, max: small, min: false }]
+      return [...ws, { id, from, title: titleOf(id), z, x: small ? 0 : Math.max(20, (wide - 760) / 2 + n * 26 - 40), y: small ? 28 : 70 + n * 26, max: small, min: false }]
     })
   }
   const focus = (id: string) => setWins((ws) => ws.map((w) => (w.id === id ? { ...w, z: ++zc.current } : w)))
@@ -148,7 +150,7 @@ export default function App() {
   const body = (id: string): ReactNode => {
     if (id.startsWith('p:')) { const p = projects.find((q) => q.id === id.slice(2)); return p ? <ProjectView p={p} /> : null }
     switch (id) {
-      case 'projects': return <ProjectsView open={(i) => open('p:' + i)} />
+      case 'projects': return <ProjectsView open={(i) => open('p:' + i, 'projects')} />
       case 'experience': return <ExperienceView />
       case 'education': return <EducationView />
       case 'resume': return <ResumeView />
@@ -251,9 +253,9 @@ export default function App() {
         <button className="di" title="Stickers" aria-label="Stickers" onClick={() => setSMode(true)}>✨<em>Stickers</em></button>
       </nav>
 
-      <div className="backdrop" />
+      <div className="backdrop" onClick={() => setWins((ws) => { const t = Math.max(0, ...ws.map((y) => y.z)); return ws.filter((x) => x.z !== t) })} />
       {wins.map((w) => (
-        <Window key={w.id} w={w} focus={() => focus(w.id)} close={() => close(w.id)} toggleMax={() => toggleMax(w.id)} move={(x, y) => move(w.id, x, y)}>
+        <Window key={w.id} w={w} focus={() => focus(w.id)} close={() => close(w.id)} back={w.from ? () => { close(w.id); open(w.from!) } : undefined} toggleMax={() => toggleMax(w.id)} move={(x, y) => move(w.id, x, y)}>
           {body(w.id)}
         </Window>
       ))}
