@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { asset, education, experience, languages, profile, projects, skills } from './data'
+import { asset, profile } from './data'
+import { Certificates, Files, Numbers, Path, Toolkit, Wheel, useReveal } from './Sections'
 
 const readDark = () => {
   try { const v = localStorage.getItem('ibt_mode'); if (v) return v === 'dark' } catch { /* ignore */ }
@@ -8,6 +9,7 @@ const readDark = () => {
 
 export default function App() {
   const [dark, setDark] = useState(readDark)
+  useReveal()
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
   const toggle = () => {
     setDark(!dark)
@@ -46,65 +48,12 @@ export default function App() {
       <button className="mode" onClick={toggle} aria-pressed={dark}>{dark ? '☀ Light' : '☾ Dark'}</button>
 
       <main>
-        <section id="work">
-          <h2 className="title">Selected Work</h2>
-          {projects.map((p, n) => (
-            <article key={p.id} className="project">
-              <div className={'media' + (p.vertical ? ' vert' : '')}>
-                {p.video
-                  ? <video controls playsInline preload="none" poster={p.poster ? asset(p.poster) : undefined} src={asset(p.video)} />
-                  : <span>{p.name}</span>}
-              </div>
-              <div>
-                <p className="label">{String(n + 1).padStart(2, '0')} — {p.kind}</p>
-                <h3>{p.name}</h3>
-                {p.desc.map((d) => <p key={d}>{d}</p>)}
-                <p className="label">{p.stack.join('  /  ')}</p>
-                <p className="links">
-                  {p.live && <a href={p.live} target="_blank" rel="noreferrer">Live site ↗</a>}
-                  {p.repo && <a href={p.repo} target="_blank" rel="noreferrer">Source code ↗</a>}
-                </p>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section id="about">
-          <h2 className="title">About</h2>
-          <div className="intro">{profile.intro.map((t) => <p key={t}>{t}</p>)}</div>
-
-          <h3 className="sub">Experience</h3>
-          {experience.map((e) => (
-            <div key={e.role} className="row">
-              <p className="label">{e.when}</p>
-              <div><h4>{e.role}</h4><p>{e.org}</p><ul>{e.points.map((x) => <li key={x}>{x}</li>)}</ul></div>
-            </div>
-          ))}
-
-          <h3 className="sub">Education</h3>
-          {education.map((e) => (
-            <div key={e.title} className="row">
-              <p className="label">{e.school}</p>
-              <div><h4>{e.title}</h4><p>{e.note}</p></div>
-            </div>
-          ))}
-
-          <h3 className="sub">Skills</h3>
-          {skills.map((s) => (
-            <div key={s.group} className="row">
-              <p className="label">{s.group}</p>
-              <p>{s.items.join(' · ')}</p>
-            </div>
-          ))}
-
-          <h3 className="sub">Languages</h3>
-          {languages.map((l) => (
-            <div key={l.name} className="row">
-              <p className="label">{l.name}</p>
-              <p>{l.level}</p>
-            </div>
-          ))}
-        </section>
+        <Numbers />
+        <Path />
+        <Wheel />
+        <Files />
+        <Certificates />
+        <Toolkit />
 
         <footer id="contact">
           <h2 className="title">Let’s talk</h2>
