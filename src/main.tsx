@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import '@fontsource/bodoni-moda/400.css'
+import '@fontsource/jost/400.css'
 import './styles.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
