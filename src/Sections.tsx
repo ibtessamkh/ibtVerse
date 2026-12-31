@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { asset, education, experience, languages, profile, projects, skills } from './data'
 import type { Project } from './data'
-
-const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { FLAT, useProgress } from './scroll'
 
 export function useReveal() {
   useEffect(() => {
@@ -14,47 +13,8 @@ export function useReveal() {
   }, [])
 }
 
-function Count({ to }: { to: number }) {
-  const ref = useRef<HTMLElement>(null)
-  const [n, setN] = useState(still() ? to : 0)
-  useEffect(() => {
-    if (still() || !ref.current) return
-    let raf = 0
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
-      io.disconnect()
-      const t0 = performance.now()
-      const step = (t: number) => {
-        const k = Math.min(1, Math.max(0, (t - t0) / 1400))
-        setN(Math.round(to * (1 - (1 - k) ** 3)))
-        if (k < 1) raf = requestAnimationFrame(step)
-      }
-      raf = requestAnimationFrame(step)
-    })
-    io.observe(ref.current)
-    return () => { io.disconnect(); cancelAnimationFrame(raf) }
-  }, [to])
-  return <strong ref={ref}>{n}</strong>
-}
-
-export function Numbers() {
-  const items = [
-    { n: projects.length, t: 'projects built' },
-    { n: experience.length, t: 'professional experiences' },
-    { n: languages.length, t: 'working languages' },
-    { n: 256, t: 'coding challenges in Programmingo' },
-  ]
-  return (
-    <section className="reveal center">
-      <h2 className="head">Less talk.<br />More proof.</h2>
-      <div className="nums">
-        {items.map((i) => <div key={i.t}><Count to={i.n} /><p className="label">{i.t}</p></div>)}
-      </div>
-    </section>
-  )
-}
-
 export function Path() {
+  const line = useProgress<HTMLOListElement>('enter')
   const [vet, work] = [education.slice(0, 2), experience]
   const steps = [
     { k: 'Degree', t: vet[0].title, s: vet[0].school, d: vet[0].note },
@@ -68,7 +28,7 @@ export function Path() {
     <section id="about">
       <h2 className="head reveal">Two fields,<br />one direction.</h2>
       <p className="lead reveal">{profile.intro[0]}</p>
-      <ol className="timeline">
+      <ol className="timeline" ref={line}>
         {steps.map((x, i) => (
           <li key={x.t} className="reveal">
             <div><p className="label">{String(i + 1).padStart(2, '0')}</p><strong>{x.k}</strong></div>
@@ -82,16 +42,26 @@ export function Path() {
 
 export function Wheel() {
   const [on, setOn] = useState(0)
+  const ref = useProgress<HTMLElement>('pin', (p) => { if (!window.matchMedia(FLAT).matches) setOn(Math.min(skills.length - 1, Math.floor(p * skills.length))) })
+  const go = (i: number) => {
+    setOn(i)
+    const el = ref.current
+    if (!el || window.matchMedia(FLAT).matches) return
+    const room = el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + room * ((i + 0.5) / skills.length) })
+  }
   return (
-    <section className="reveal center">
-      <h2 className="head">Three fields,<br />always turning.</h2>
-      <div className="wheelbox">
-        <div className="wheel" aria-hidden="true"><i style={{ transform: `rotate(${on * 120}deg)` }} /></div>
-        <div className="fields">
-          {skills.map((g, i) => (
-            <button key={g.group} className={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => setOn(i)}>{String(i + 1).padStart(2, '0')} {g.group}</button>
-          ))}
-          <p key={on}>{skills[on].items.join(' · ')}</p>
+    <section className="pinned wheelsec" ref={ref}>
+      <div className="pin center">
+        <h2 className="head">Three fields,<br />always turning.</h2>
+        <div className="wheelbox">
+          <div className="wheel" aria-hidden="true"><i /></div>
+          <div className="fields">
+            {skills.map((g, i) => (
+              <button key={g.group} className={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => go(i)}>{String(i + 1).padStart(2, '0')} {g.group}</button>
+            ))}
+            <p key={on}>{skills[on].items.join(' · ')}</p>
+          </div>
         </div>
       </div>
     </section>
@@ -104,6 +74,7 @@ export function Files() {
   const [open, setOpen] = useState<number | null>(null)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Objective')
   const dlg = useRef<HTMLDialogElement>(null)
+  const ref = useProgress<HTMLElement>('pin')
   useEffect(() => {
     const d = dlg.current
     if (!d) return
@@ -114,18 +85,21 @@ export function Files() {
   const show = (i: number) => { setOpen((i + projects.length) % projects.length); setTab('Objective') }
   const p: Project | null = open === null ? null : projects[open]
   return (
-    <section id="work" className="reveal">
+    <section className="pinned filesec" ref={ref}>
+      <span id="work" className="anchor" />
+      <div className="pin">
       <h2 className="head">Case files <em>open one</em></h2>
       <div className="cabinet">
         <div className="folders">
           {projects.map((x, i) => (
-            <button key={x.id} className="folder" style={{ transitionDelay: `${i * 80}ms` }} onClick={() => show(i)}>
+            <button key={x.id} className="folder" style={{ '--i': i } as React.CSSProperties} onClick={() => show(i)}>
               <span className="label">Case {String(i + 1).padStart(2, '0')}</span>
               <b>{x.name}</b>
             </button>
           ))}
         </div>
         <div className="drawer" aria-hidden="true"><i /><i /></div>
+      </div>
       </div>
       <dialog ref={dlg} className="sheet" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) setOpen(null) }}>
         {p && open !== null && (
@@ -169,10 +143,11 @@ const CARDS = [
 
 export function Certificates() {
   const [top, setTop] = useState(2)
+  const ref = useProgress<HTMLDivElement>('enter')
   return (
     <section className="reveal center">
       <h2 className="head">Earned,<br />and still learning.</h2>
-      <div className="fan">
+      <div className="fan" ref={ref}>
         {CARDS.map((c, i) => (
           <button key={c.code} className={'ticket' + (i === top ? ' on' : '')} style={{ '--i': i - 2 } as React.CSSProperties} onClick={() => setTop(i)}>
             <span className="label">Ibtessam</span>
