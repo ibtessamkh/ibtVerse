@@ -256,3 +256,5 @@ footer .links{justify-content:center;margin:28px 0 40px}
 .desc{text-transform:none;letter-spacing:.03em}
 .fan .ticket .stamp{top:215px}
 @media (max-width:760px){.fan .ticket .stamp{top:195px;width:74px;height:74px}}
+
+.hero h1,.portrait{will-change:transform,translate}

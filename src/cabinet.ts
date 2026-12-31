@@ -1,44 +1,49 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const ease = (v: number) => { const x = clamp(v); return x * x * (3 - 2 * x) }
 const W = 2.1, H = 2.7, D = 2.3, DH = 1.2
 
+/** Soft round contact shadow, far cheaper than a shadow map. */
+function blob() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d')!
+  const g = x.createRadialGradient(64, 64, 10, 64, 64, 64)
+  g.addColorStop(0, 'rgba(20,10,40,.35)')
+  g.addColorStop(1, 'rgba(20,10,40,0)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 128, 128)
+  return new THREE.CanvasTexture(c)
+}
+
 /** 3D filing cabinet. render(p) draws the whole scene for scroll progress p; folders land on the `homes` elements. */
 export function createCabinet(canvas: HTMLCanvasElement, count: number) {
-  const lite = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, alpha: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(lite ? 1.25 : 1.5, window.devicePixelRatio))
-  renderer.shadowMap.enabled = !lite
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(1)
   const scene = new THREE.Scene()
-  const pmrem = new THREE.PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100)
   camera.position.set(0, 2.2, 13)
   camera.lookAt(0, 0.2, 0)
 
   const sun = new THREE.DirectionalLight(0xffffff, 1.6)
   sun.position.set(4, 8, 6)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(512, 512)
-  sun.shadow.radius = 6
   scene.add(sun)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x55505f, 1.5))
   const rim = new THREE.DirectionalLight(0xc4a6ea, 1.2)
   rim.position.set(-6, 3, -4)
   scene.add(rim)
 
-  const mat = (color: number, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
-  const black = mat(0x17161b, 0.38, 0.55), inner = mat(0x0b0a0d, 0.8), chrome = mat(0xd9d9de, 0.18, 1)
-  const paper = mat(0xf6f4f8, 0.85), purple = mat(0x4a2a6a, 0.6), coffee = mat(0x3a2417, 0.25), cover = mat(0x25222b, 0.55)
+  const mat = (color: number, shininess = 10, specular = 0x222222) => new THREE.MeshPhongMaterial({ color, shininess, specular })
+  const black = mat(0x1c1a22, 60, 0x55505f), inner = mat(0x0b0a0d), chrome = mat(0xc9c9d1, 90, 0xffffff)
+  const paper = mat(0xf6f4f8), purple = mat(0x4a2a6a), coffee = mat(0x3a2417), cover = mat(0x25222b)
+
+  paper.emissive.set(0x8c8b90) // keeps the paper white under the simpler lighting
 
   const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D, r = 0.02) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 3, h / 3, d / 3)), m)
     mesh.position.set(x, y, z)
-    mesh.castShadow = mesh.receiveShadow = true
     to.add(mesh)
     return mesh
   }
@@ -88,7 +93,6 @@ export function createCabinet(canvas: HTMLCanvasElement, count: number) {
   const cyl = (rt: number, rb: number, h: number, m: THREE.Material, x: number, cy: number, z: number) => {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 32), m)
     c.position.set(x, cy, z)
-    c.castShadow = c.receiveShadow = true
     cab.add(c)
   }
   cyl(0.3, 0.24, 0.035, paper, -0.5, y + 0.02, 0.35)
@@ -100,17 +104,17 @@ export function createCabinet(canvas: HTMLCanvasElement, count: number) {
   box(0.78, 0.1, 1.02, cover, 0.45, y + 0.05, -0.1, cab).rotation.y = -0.22
   box(0.05, 0.05, 0.85, chrome, 0.45, y + 0.13, -0.1, cab).rotation.y = 0.25
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.22 }))
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: blob(), transparent: true, depthWrite: false }))
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -H / 2 - 0.08
-  floor.receiveShadow = true
   scene.add(floor)
 
   // flying folders
   const FW = 1.5, FH = 1.05
   const folders = Array.from({ length: count }, () => {
     const g = new THREE.Group()
-    const m = mat(0xf8f6fa, 0.8), t = mat(0x4a2a6a, 0.6)
+    const m = mat(0xf8f6fa), t = mat(0x4a2a6a)
+    m.emissive.set(0x8c8b90)
     box(FW, FH, 0.04, m, 0, 0, 0, g)
     box(0.48, 0.17, 0.042, t, 0.05, FH / 2 + 0.06, 0, g)
     g.visible = false
@@ -176,7 +180,6 @@ export function createCabinet(canvas: HTMLCanvasElement, count: number) {
     },
     dispose() {
       scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
-      pmrem.dispose()
       renderer.dispose()
     },
   }
