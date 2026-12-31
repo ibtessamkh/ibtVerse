@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { asset, profile } from './data'
-import { Certificates, Files, Path, Toolkit, Wheel, useReveal } from './Sections'
+import { About, Certificates, Path, Toolkit, Wheel, useReveal } from './Sections'
+import Files from './Files'
 import Hero from './Hero'
 
 const readDark = () => {
@@ -25,6 +26,7 @@ export default function App() {
 
       <main>
         <Path />
+        <About />
         <Wheel />
         <Files />
         <Certificates />

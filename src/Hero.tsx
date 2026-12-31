@@ -4,10 +4,10 @@ import { useProgress } from './scroll'
 
 const NAME = 'IBTESSAM'
 const NUMS = [
-  { n: projects.length, t: 'projects built' },
-  { n: experience.length, t: 'professional experiences' },
-  { n: languages.length, t: 'working languages' },
-  { n: 256, t: 'coding challenges in Programmingo' },
+  { n: projects.length, t: 'projects built', d: 'Web apps, boutiques, platforms and a security tool.' },
+  { n: experience.length, t: 'professional experiences', d: 'Teaching, veterinary practice and banking.' },
+  { n: languages.length, t: 'working languages', d: 'Arabic, French and English.' },
+  { n: 256, t: 'coding challenges in Programmingo', d: 'A platform I built to teach programming.' },
 ]
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -55,10 +55,10 @@ export default function Hero() {
         </div>
         <a className="btn cv" href={asset(profile.cv)} download>Download CV</a>
         <div className="proof">
-          <h2 className="head">Less talk.<br />More proof.</h2>
+          <h2 className="head">Fewer adjectives,<br />more proof.</h2>
           <div className="nums" ref={nums}>
             {NUMS.map((x, i) => (
-              <div key={x.t} style={{ '--i': i } as React.CSSProperties}><strong>{x.n}</strong><p className="label">{x.t}</p></div>
+              <div key={x.t} style={{ '--i': i } as React.CSSProperties}><strong>{x.n}</strong><p className="label">{x.t}</p><p className="desc">{x.d}</p></div>
             ))}
           </div>
         </div>

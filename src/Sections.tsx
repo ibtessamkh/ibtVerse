@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { asset, education, experience, languages, profile, projects, skills } from './data'
-import type { Project } from './data'
+import { asset, education, experience, languages, profile, skills } from './data'
 import { FLAT, useProgress } from './scroll'
 
 export function useReveal() {
@@ -13,26 +12,29 @@ export function useReveal() {
   }, [])
 }
 
+const two = (n: number) => String(n).padStart(2, '0')
+
 export function Path() {
   const line = useProgress<HTMLOListElement>('enter')
-  const [vet, work] = [education.slice(0, 2), experience]
+  const [dvm, msc, cs] = education
+  const [teach, vet, bea] = experience
   const steps = [
-    { k: 'Degree', t: vet[0].title, s: vet[0].school, d: vet[0].note },
-    { k: 'Master’s', t: vet[1].title, s: vet[1].school, d: vet[1].note },
-    { k: 'Clinic', t: work[1].role, s: work[1].org, d: work[1].points[0] },
-    { k: 'In progress', t: education[2].title, s: education[2].school, d: 'Third year.' },
-    { k: '2026', t: work[2].role, s: work[2].org, d: work[2].points[0] },
-    { k: '2026', t: work[0].role, s: work[0].org, d: work[0].points[0] },
+    { tag: 'Foundations', big: 'DVM', title: dvm.title, org: dvm.school, text: dvm.note, note: 'animals first' },
+    { tag: 'Specialisation', big: 'MSc', title: msc.title, org: msc.school, text: msc.note, note: 'pathology' },
+    { tag: 'Clinic', big: 'Vet', title: vet.role, org: vet.org, text: vet.points[0], note: 'hands-on care' },
+    { tag: 'Second field', big: 'CS', title: cs.title, org: cs.school, text: 'Third year.', note: 'learning to build' },
+    { tag: 'Internship', big: bea.when, title: bea.role, org: bea.org, text: bea.points[0], note: 'inside a bank' },
+    { tag: 'Today', big: '2026', title: teach.role, org: teach.org, text: teach.points[0], note: 'teaching' },
   ]
   return (
-    <section id="about">
+    <section className="path">
       <h2 className="head reveal">Two fields,<br />one direction.</h2>
-      <p className="lead reveal">{profile.intro[0]}</p>
       <ol className="timeline" ref={line}>
         {steps.map((x, i) => (
-          <li key={x.t} className="reveal">
-            <div><p className="label">{String(i + 1).padStart(2, '0')}</p><strong>{x.k}</strong></div>
-            <div><h3>{x.t}</h3><p className="label">{x.s}</p><p>{x.d}</p></div>
+          <li key={x.title} className="reveal">
+            <div><p className="label">{two(i + 1)} · {x.tag}</p><strong>{x.big}</strong></div>
+            <div><h3>{x.title}</h3><p className="label">{x.org}</p><p>{x.text}</p></div>
+            <em>{x.note}</em>
           </li>
         ))}
       </ol>
@@ -40,138 +42,141 @@ export function Path() {
   )
 }
 
+export function About() {
+  const ref = useProgress<HTMLElement>('enter')
+  return (
+    <section id="about" className="about" ref={ref}>
+      <img src={asset('portrait.webp')} alt="" />
+      <div>
+        <h2>about<br />me<i>.</i></h2>
+        {profile.intro.map((t) => <p key={t} className="reveal">{t}</p>)}
+      </div>
+    </section>
+  )
+}
+
 export function Wheel() {
   const [on, setOn] = useState(0)
-  const ref = useProgress<HTMLElement>('pin', (p) => { if (!window.matchMedia(FLAT).matches) setOn(Math.min(skills.length - 1, Math.floor(p * skills.length))) })
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const ring = useRef<ReturnType<typeof import('./ring').createRing> | null>(null)
+  const progress = useRef(0)
+  const ref = useProgress<HTMLElement>('pin', (p) => {
+    progress.current = p
+    if (!window.matchMedia(FLAT).matches) setOn(Math.min(skills.length - 1, Math.floor(p * skills.length)))
+    ring.current?.render(p)
+  })
+  useEffect(() => {
+    let dead = false
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      import('./ring').then(({ createRing }) => {
+        if (dead || !canvas.current) return
+        ring.current = createRing(canvas.current, skills.length)
+        ring.current.render(progress.current)
+      }).catch(() => canvas.current?.remove())
+    }, { rootMargin: '100%' })
+    if (ref.current) io.observe(ref.current)
+    return () => { dead = true; io.disconnect(); ring.current?.dispose(); ring.current = null }
+  }, [ref])
   const go = (i: number) => {
     setOn(i)
     const el = ref.current
-    if (!el || window.matchMedia(FLAT).matches) return
+    if (!el) return
+    if (window.matchMedia(FLAT).matches) { ring.current?.render((i + 0.5) / skills.length); return }
     const room = el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + room * ((i + 0.5) / skills.length) })
   }
+  const g = skills[on]
   return (
     <section className="pinned wheelsec" ref={ref}>
-      <div className="pin center">
-        <h2 className="head">Three fields,<br />always turning.</h2>
-        <div className="wheelbox">
-          <div className="wheel" aria-hidden="true"><i /></div>
-          <div className="fields">
-            {skills.map((g, i) => (
-              <button key={g.group} className={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => go(i)}>{String(i + 1).padStart(2, '0')} {g.group}</button>
-            ))}
-            <p key={on}>{skills[on].items.join(' · ')}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-const TABS = ['Objective', 'Details', 'Tools', 'Preview'] as const
-
-export function Files() {
-  const [open, setOpen] = useState<number | null>(null)
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Objective')
-  const dlg = useRef<HTMLDialogElement>(null)
-  const ref = useProgress<HTMLElement>('pin')
-  useEffect(() => {
-    const d = dlg.current
-    if (!d) return
-    if (open !== null && !d.open) d.showModal()
-    if (open === null && d.open) d.close()
-    document.body.style.overflow = open === null ? '' : 'hidden'
-  }, [open])
-  const show = (i: number) => { setOpen((i + projects.length) % projects.length); setTab('Objective') }
-  const p: Project | null = open === null ? null : projects[open]
-  return (
-    <section className="pinned filesec" ref={ref}>
-      <span id="work" className="anchor" />
       <div className="pin">
-      <h2 className="head">Case files <em>open one</em></h2>
-      <div className="cabinet">
-        <div className="folders">
-          {projects.map((x, i) => (
-            <button key={x.id} className="folder" style={{ '--i': i } as React.CSSProperties} onClick={() => show(i)}>
-              <span className="label">Case {String(i + 1).padStart(2, '0')}</span>
-              <b>{x.name}</b>
-            </button>
-          ))}
-        </div>
-        <div className="drawer" aria-hidden="true"><i /><i /></div>
-      </div>
-      </div>
-      <dialog ref={dlg} className="sheet" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) setOpen(null) }}>
-        {p && open !== null && (
-          <div>
-            <div className="bar">
-              <span className="tab">Case {String(open + 1).padStart(2, '0')}</span>
-              <span>
-                <button aria-label="Previous case" onClick={() => show(open - 1)}>←</button>
-                {open + 1} / {projects.length}
-                <button aria-label="Next case" onClick={() => show(open + 1)}>→</button>
-                <button aria-label="Close" onClick={() => setOpen(null)}>✕</button>
-              </span>
-            </div>
-            <p className="label">{p.kind}</p>
-            <h3>{p.name}</h3>
-            <div className="tabs">{TABS.map((t) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-            {tab === 'Objective' && <p>{p.desc[0]}</p>}
-            {tab === 'Details' && <p>{p.desc[1]}</p>}
-            {tab === 'Tools' && <ul>{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>}
-            {tab === 'Preview' && (p.video
-              ? <video key={p.id} controls playsInline preload="metadata" poster={p.poster ? asset(p.poster) : undefined} src={asset(p.video)} />
-              : <p>Preview coming soon.</p>)}
-            <p className="links">
-              {p.live && <a href={p.live} target="_blank" rel="noreferrer">Live site ↗</a>}
-              {p.repo && <a href={p.repo} target="_blank" rel="noreferrer">Source code ↗</a>}
-            </p>
+        <h2 className="head">Three fields,<br />nothing assumed.</h2>
+        <div className="wheelbox">
+          <canvas ref={canvas} aria-hidden="true" />
+          <div className="fields" key={on}>
+            <p className="label">Field {two(on + 1)} / {two(skills.length)}</p>
+            <h3>{g.group}</h3>
+            <ul>{g.items.slice(0, 5).map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
-        )}
-      </dialog>
+        </div>
+        <div className="dots">
+          {skills.map((s, i) => <button key={s.group} className={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => go(i)}>{two(i + 1)} {s.group}</button>)}
+        </div>
+      </div>
     </section>
   )
 }
 
-const CARDS = [
-  { code: 'DVM', t: 'Veterinary Medicine', s: 'Blida 1', stamp: 'Earned' },
-  { code: 'MSc', t: 'Pathology focus', s: 'Blida 1', stamp: 'Earned' },
-  { code: 'SEC', t: 'Cybersecurity Diploma', s: 'Technoformat · 2026', stamp: '2026' },
-  { code: 'BAC', t: 'Scientific Baccalaureate', s: 'Algeria', stamp: 'Earned' },
-  { code: 'CS', t: 'Licence in Computer Science', s: 'Bouira', stamp: 'Year 3' },
+const TICKETS = [
+  { code: 'BAC', name: 'Scientific Baccalaureate', from: 'School', to: 'University', where: 'Algeria', status: 'Passed' },
+  { code: 'DVM', name: 'Veterinary Medicine', from: 'Blida 1', to: 'Clinic', where: 'Algeria', status: 'Earned' },
+  { code: 'MSc', name: 'Pathology focus', from: 'DVM', to: 'Research', where: 'Blida 1', status: 'Earned' },
+  { code: 'SEC', name: 'Cybersecurity Diploma', from: 'Code', to: 'Security', where: 'Technoformat', status: '2026' },
+  { code: 'CS', name: 'Licence in Computer Science', from: 'Year 3', to: 'Degree', where: 'Bouira', status: 'On board' },
 ]
 
 export function Certificates() {
-  const [top, setTop] = useState(2)
-  const ref = useProgress<HTMLDivElement>('enter')
+  const [top, setTop] = useState(1)
+  const ref = useProgress<HTMLElement>('enter')
+  const show = (i: number) => setTop((i + TICKETS.length) % TICKETS.length)
   return (
-    <section className="reveal center">
-      <h2 className="head">Earned,<br />and still learning.</h2>
-      <div className="fan" ref={ref}>
-        {CARDS.map((c, i) => (
-          <button key={c.code} className={'ticket' + (i === top ? ' on' : '')} style={{ '--i': i - 2 } as React.CSSProperties} onClick={() => setTop(i)}>
-            <span className="label">Ibtessam</span>
-            <strong>{c.code}</strong>
-            <b>{c.t}</b>
-            <span className="label">{c.s}</span>
-            <span className="stamp">{c.stamp}</span>
-            <span className="code" />
-          </button>
-        ))}
+    <section className="certs" ref={ref}>
+      <div className="certhead reveal">
+        <h2 className="head">Four earned.<br />One on the way.</h2>
+        <p className="label">4 / 5 complete</p>
+      </div>
+      <div className="certbody">
+        <div className="certside">
+          <p>Veterinary medicine first, then computing and security.</p>
+          <div className="pager">
+            <button aria-label="Previous ticket" onClick={() => show(top - 1)}>←</button>
+            Ticket {two(top + 1)} / {two(TICKETS.length)}
+            <button aria-label="Next ticket" onClick={() => show(top + 1)}>→</button>
+          </div>
+        </div>
+        <div className="fan">
+          {TICKETS.map((c, i) => {
+            const d = i - top
+            return (
+              <button key={c.code} className={'ticket' + (d === 0 ? ' on' : '')} style={{ '--i': d, zIndex: 10 - Math.abs(d) } as React.CSSProperties} onClick={() => setTop(i)}>
+                <span className="row2"><span>Ibtessam</span><span>Seat {two(i + 1)}</span></span>
+                <span className="route"><span><small>From</small>{c.from}</span>→<span><small>To</small>{c.to}</span></span>
+                <strong>{c.code}</strong>
+                <b>{c.name}</b>
+                <span className="row2"><span><small>At</small>{c.where}</span><span><small>Status</small>{c.status}</span></span>
+                <span className="code" />
+                {d === 0 && <span className="stamp" key={top}>{c.status === 'On board' ? 'Boarding' : 'Verified'}</span>}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </section>
   )
+}
+
+const PROOF: Record<string, string> = {
+  'Clinical examination & animal care': 'private practice', 'Vaccination & disease prevention': 'private practice', 'Postoperative care': 'private practice',
+  'Cell Biology': 'taught at Bouira', 'Animal Biology': 'taught at Bouira', 'Teaching & training': 'vacataire, 2026',
+  Python: 'CyberShield AI', 'Web development (React, TypeScript)': 'LAMSA', TryHackMe: 'hands-on practice', 'Hack The Box': 'hands-on practice',
+  'Cybersecurity fundamentals': 'Technoformat diploma', Java: 'SoloLearn',
 }
 
 export function Toolkit() {
   return (
-    <section className="reveal">
-      <h2 className="head center">The toolkit,<br />in practice.</h2>
+    <section className="toolkit">
+      <h2 className="head center reveal">The toolkit, with proof.</h2>
       <div className="bento">
-        <div className="wide"><h3>{experience[0].role}</h3><p className="label">{experience[0].org}</p></div>
-        <div><strong>{languages.length}</strong><p className="label">languages</p></div>
-        <div>{languages.map((l) => <p key={l.name}>{l.name} <span className="label">{l.level}</span></p>)}</div>
-        {skills.map((g) => <div key={g.group}><p className="label">{g.group}</p><ul>{g.items.map((i) => <li key={i}>{i}</li>)}</ul></div>)}
+        <div className="reveal"><p className="label">Currently</p><h3>{experience[0].role}</h3><p>Computer Science student</p><em>based in {profile.location}</em></div>
+        <div className="reveal"><p className="label">Languages</p><strong>{languages.length}</strong></div>
+        <div className="reveal">{languages.map((l) => <p key={l.name} className="lang"><span className="label">{l.name}</span><em>{l.level.toLowerCase()}</em></p>)}</div>
+        {skills.map((g, i) => (
+          <div key={g.group} className="reveal">
+            <p className="label">{two(i + 1)} · {g.group}</p>
+            <ul>{g.items.map((x) => <li key={x}>{x}{PROOF[x] && <small>→ {PROOF[x]}</small>}</li>)}</ul>
+          </div>
+        ))}
       </div>
     </section>
   )
