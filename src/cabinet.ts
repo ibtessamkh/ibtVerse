@@ -8,9 +8,10 @@ const W = 2.1, H = 2.7, D = 2.3, DH = 1.2
 
 /** 3D filing cabinet. render(p) draws the whole scene for scroll progress p; folders land on the `homes` elements. */
 export function createCabinet(canvas: HTMLCanvasElement, count: number) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
-  renderer.shadowMap.enabled = true
+  const lite = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, alpha: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(Math.min(lite ? 1.25 : 1.5, window.devicePixelRatio))
+  renderer.shadowMap.enabled = !lite
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   const scene = new THREE.Scene()
@@ -23,7 +24,7 @@ export function createCabinet(canvas: HTMLCanvasElement, count: number) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.6)
   sun.position.set(4, 8, 6)
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.mapSize.set(512, 512)
   sun.shadow.radius = 6
   scene.add(sun)
   const rim = new THREE.DirectionalLight(0xc4a6ea, 1.2)

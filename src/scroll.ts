@@ -12,6 +12,7 @@ export function useProgress<T extends HTMLElement>(mode: 'pin' | 'enter', onChan
     const el = ref.current
     if (!el) return
     let raf = 0
+    let last = ''
     const run = () => {
       raf = 0
       const r = el.getBoundingClientRect()
@@ -20,6 +21,9 @@ export function useProgress<T extends HTMLElement>(mode: 'pin' | 'enter', onChan
         ? -r.top / Math.max(1, r.height - (el.querySelector<HTMLElement>('.pin')?.offsetHeight ?? window.innerHeight))
         : (window.innerHeight - r.top) / (window.innerHeight * 0.75)
       const p = flat ? 1 : Math.min(1, Math.max(0, raw))
+      const key = `${p.toFixed(4)} ${window.innerWidth} ${window.innerHeight}`
+      if (key === last) return
+      last = key
       el.style.setProperty('--p', p.toFixed(4))
       cb.current?.(p)
     }

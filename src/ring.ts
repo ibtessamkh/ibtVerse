@@ -3,8 +3,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 /** Brushed-metal dial with one inlaid segment per field; render(p) turns it with the scroll. */
 export function createRing(canvas: HTMLCanvasElement, count: number) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+  const lite = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, alpha: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(Math.min(lite ? 1.25 : 1.5, window.devicePixelRatio))
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
