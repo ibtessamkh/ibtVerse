@@ -128,7 +128,7 @@ export function createCabinet(canvas: HTMLCanvasElement, count: number) {
     render(p: number, homes: HTMLElement[]) {
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
-      renderer.setSize(w, h, false)
+      if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h, false)
       camera.aspect = w / h
       // keep the whole cabinet visible on narrow screens
       camera.fov = w / h < 1 ? 30 + (1 - w / h) * 16 : 30

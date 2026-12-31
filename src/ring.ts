@@ -40,7 +40,7 @@ export function createRing(canvas: HTMLCanvasElement, count: number) {
     render(p: number) {
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h) return
-      renderer.setSize(w, h, false)
+      if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h, false)
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       dial.rotation.y = Math.max(0, Math.min(count - 1, p * count - 0.5)) * step
