@@ -131,11 +131,11 @@ footer .links{justify-content:center;margin:28px 0 40px}
 .filesec{height:420vh;margin-top:96px;--p:0}
 .filesec .pin{justify-content:flex-start;padding-top:8vh}
 .filesec .head{margin:0 0 0 8vw;position:relative;z-index:2}
-.filesec canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.filesec canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;--g:clamp(0,calc((var(--p) - .66)/.16),1);opacity:calc(1 - var(--g));translate:0 calc(clamp(0,calc((var(--p) - .36)/.3),1)*9vh + var(--g)*14vh)}
 .folders{position:absolute;left:4vw;right:4vw;top:28%;display:flex;flex-wrap:wrap;justify-content:center;gap:34px 26px;z-index:1}
 .folder{width:170px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;--s:clamp(0,calc((var(--p) - .74)/.08),1);--t:clamp(0,calc((var(--p) - .8)/.08),1);pointer-events:none}
 .filesec.ready .folder,.filesec.plain .folder{pointer-events:auto}
-.paper{position:relative;display:block;width:120px;height:84px;margin-bottom:14px;background:linear-gradient(160deg,#fff,#e9e6ee);box-shadow:0 18px 24px rgba(20,10,40,.22);rotate:calc((var(--i) - 3)*2.2deg);opacity:var(--s);transition:translate .25s,rotate .25s}
+.paper{position:relative;display:block;width:120px;height:84px;margin-bottom:14px;background:linear-gradient(160deg,#fff,#e9e6ee);box-shadow:0 8px 14px rgba(20,10,40,.2);rotate:calc((var(--i) - 3)*2.2deg);transition:translate .25s,rotate .25s}
 .paper::before{content:'';position:absolute;left:42px;top:-9px;width:40px;height:9px;background:#4a2a6a;border-radius:4px 4px 0 0}
 .folder:hover .paper,.folder:focus-visible .paper{translate:0 -10px;rotate:0deg}
 .folder>.label,.folder>b{opacity:var(--t)}
@@ -205,7 +205,7 @@ footer .links{justify-content:center;margin:28px 0 40px}
 .wheelsec .head,.certs .head{text-align:left}
 .wheelsec .pin{gap:16px}
 .wheelbox{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
-.wheelbox canvas{width:100%;height:min(50vh,420px);background:radial-gradient(closest-side,rgba(20,10,40,.2),transparent) center 72%/60% 34% no-repeat}
+.wheelbox canvas{width:100%;height:min(50vh,420px);object-fit:contain;background:radial-gradient(closest-side,rgba(20,10,40,.18),transparent) center 70%/55% 34% no-repeat}
 .wheelbox .fields{display:block;animation:up .5s ease}
 .wheelbox h3{font-size:clamp(24px,3vw,38px);text-transform:uppercase;line-height:1.2;margin:8px 0 14px}
 .wheelbox li{list-style:none;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
@@ -258,3 +258,5 @@ footer .links{justify-content:center;margin:28px 0 40px}
 @media (max-width:760px){.fan .ticket .stamp{top:195px;width:74px;height:74px}}
 
 .hero h1,.portrait{will-change:transform,translate}
+
+@media (max-width:760px){.filesec canvas{width:164%;left:-32%}.about img{max-height:62vh}}

@@ -1,23 +1,48 @@
 import { useEffect, useRef, useState } from 'react'
 import { asset, projects } from './data'
 import { FLAT, useProgress } from './scroll'
+import { createFrames } from './frames'
 
 const TABS = ['Objective', 'Details', 'Tools', 'Preview'] as const
 const two = (n: number) => String(n).padStart(2, '0')
-type Cabinet = ReturnType<typeof import('./cabinet').createCabinet>
+const clamp = (v: number) => Math.min(1, Math.max(0, v))
+const ease = (v: number) => { const x = clamp(v); return x * x * (3 - 2 * x) }
+
+/** Each folder rises out of the open drawer, then flies to its place in the grid. */
+function fly(section: HTMLElement, p: number, flat: boolean) {
+  const box = section.querySelector<HTMLElement>('.folders')
+  const canvas = section.querySelector('canvas')
+  if (!box) return
+  const size = canvas ? Math.min(canvas.offsetWidth, canvas.offsetHeight) : 0
+  section.querySelectorAll<HTMLElement>('.folder').forEach((el, i) => {
+    const k = clamp((p - 0.38 - i * 0.028) / 0.28)
+    if (flat || !canvas || k >= 1) {
+      el.style.translate = el.style.scale = el.style.opacity = ''
+      return
+    }
+    // drawer mouth, in the coordinates of the folder grid
+    const x = canvas.offsetLeft + canvas.offsetWidth / 2 - box.offsetLeft - el.offsetLeft - el.offsetWidth / 2
+    const y = canvas.offsetTop + canvas.offsetHeight / 2 + size * 0.02 - box.offsetTop - el.offsetTop - 45
+    const rise = ease(k / 0.35), go = ease((k - 0.35) / 0.65)
+    el.style.translate = `${x * (1 - go)}px ${(y - rise * size * 0.16) * (1 - go)}px`
+    el.style.scale = String(0.55 + go * 0.45)
+    el.style.opacity = String(clamp(k * 8))
+  })
+}
 
 export default function Files() {
   const [open, setOpen] = useState<number | null>(null)
   const [plain, setPlain] = useState(() => window.matchMedia(FLAT).matches)
   const dlg = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const cab = useRef<Cabinet | null>(null)
-  const progress = useRef(0)
-  const draw = () => {
+  const frames = useRef(createFrames('cab', 40))
+  const ref = useProgress<HTMLElement>('pin', (p) => {
     const el = ref.current
-    if (el) cab.current?.render(progress.current, Array.from(el.querySelectorAll<HTMLElement>('.paper')))
-  }
-  const ref = useProgress<HTMLElement>('pin', (p) => { progress.current = p; ref.current?.classList.toggle('ready', p > 0.76); draw() })
+    if (!el) return
+    el.classList.toggle('ready', p > 0.76)
+    frames.current.seek(p / 0.38)
+    fly(el, p, window.matchMedia(FLAT).matches)
+  })
 
   useEffect(() => {
     const q = window.matchMedia(FLAT)
@@ -26,22 +51,20 @@ export default function Files() {
     return () => q.removeEventListener('change', on)
   }, [])
 
-  // load three.js only when the section is close; fall back to plain folders without WebGL
+  // fetch the frames only when the section is close
   useEffect(() => {
-    if (plain || !ref.current) return
-    let dead = false
+    if (plain) {
+      if (ref.current) fly(ref.current, 1, true)
+      return
+    }
     const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
+      if (!e.isIntersecting || !canvas.current) return
       io.disconnect()
-      import('./cabinet').then(({ createCabinet }) => {
-        if (dead || !canvas.current) return
-        cab.current = createCabinet(canvas.current, projects.length)
-        draw()
-      }).catch(() => setPlain(true))
-    }, { rootMargin: '100%' })
-    io.observe(ref.current)
-    return () => { dead = true; io.disconnect(); cab.current?.dispose(); cab.current = null }
-  }, [plain])
+      frames.current.load(canvas.current)
+    }, { rootMargin: '150%' })
+    if (ref.current) io.observe(ref.current)
+    return () => io.disconnect()
+  }, [plain, ref])
 
   useEffect(() => {
     const d = dlg.current
@@ -61,7 +84,7 @@ export default function Files() {
       <span id="work" className="anchor" />
       <div className="pin">
         <h2 className="head">Case files <em>opened &amp; reviewed</em></h2>
-        {!plain && <canvas ref={canvas} aria-hidden="true" />}
+        {!plain && <canvas ref={canvas} width={900} height={900} aria-hidden="true" />}
         <div className="folders">
           {projects.map((x, i) => (
             <button key={x.id} className="folder" style={{ '--i': i } as React.CSSProperties} onClick={() => show(i)}>

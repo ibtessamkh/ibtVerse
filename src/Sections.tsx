@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { asset, education, experience, languages, profile, skills } from './data'
 import { FLAT, useProgress } from './scroll'
+import { createFrames } from './frames'
 
 export function useReveal() {
   useEffect(() => {
@@ -46,7 +47,7 @@ export function About() {
   const ref = useProgress<HTMLElement>('enter')
   return (
     <section id="about" className="about" ref={ref}>
-      <img src={asset('portrait.webp')} alt="" />
+      <img src={asset('about.webp')} alt={profile.name} loading="lazy" />
       <div>
         <h2>about<br />me<i>.</i></h2>
         {profile.intro.map((t) => <p key={t} className="reveal">{t}</p>)}
@@ -58,32 +59,27 @@ export function About() {
 export function Wheel() {
   const [on, setOn] = useState(0)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const ring = useRef<ReturnType<typeof import('./ring').createRing> | null>(null)
-  const progress = useRef(0)
+  const frames = useRef(createFrames('ring', 30))
+  // the dial turns from the middle of the first field to the middle of the last one
+  const turn = (p: number) => frames.current.seek((p * skills.length - 0.5) / (skills.length - 1))
   const ref = useProgress<HTMLElement>('pin', (p) => {
-    progress.current = p
     if (!window.matchMedia(FLAT).matches) setOn(Math.min(skills.length - 1, Math.floor(p * skills.length)))
-    ring.current?.render(p)
+    turn(p)
   })
   useEffect(() => {
-    let dead = false
     const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
+      if (!e.isIntersecting || !canvas.current) return
       io.disconnect()
-      import('./ring').then(({ createRing }) => {
-        if (dead || !canvas.current) return
-        ring.current = createRing(canvas.current, skills.length)
-        ring.current.render(progress.current)
-      }).catch(() => canvas.current?.remove())
-    }, { rootMargin: '100%' })
+      frames.current.load(canvas.current)
+    }, { rootMargin: '150%' })
     if (ref.current) io.observe(ref.current)
-    return () => { dead = true; io.disconnect(); ring.current?.dispose(); ring.current = null }
+    return () => io.disconnect()
   }, [ref])
   const go = (i: number) => {
     setOn(i)
     const el = ref.current
     if (!el) return
-    if (window.matchMedia(FLAT).matches) { ring.current?.render((i + 0.5) / skills.length); return }
+    if (window.matchMedia(FLAT).matches) { turn((i + 0.5) / skills.length); return }
     const room = el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + room * ((i + 0.5) / skills.length) })
   }
@@ -93,7 +89,7 @@ export function Wheel() {
       <div className="pin">
         <h2 className="head">Three fields,<br />nothing assumed.</h2>
         <div className="wheelbox">
-          <canvas ref={canvas} aria-hidden="true" />
+          <canvas ref={canvas} width={800} height={520} aria-hidden="true" />
           <div className="fields" key={on}>
             <p className="label">Field {two(on + 1)} / {two(skills.length)}</p>
             <h3>{g.group}</h3>
