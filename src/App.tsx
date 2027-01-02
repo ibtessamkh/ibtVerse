@@ -38,7 +38,8 @@ export default function App() {
           <p className="links">
             <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
             <a href={profile.github} target="_blank" rel="noreferrer">GitHub ↗</a>
-            <a href={asset(profile.cv)} download>CV (PDF) ↓</a>
+            <a href={asset(profile.cv)} download>CV English ↓</a>
+            <a href={asset(profile.cvFr)} download>CV Français ↓</a>
           </p>
           <p className="label">{profile.location} · <span dir="rtl">{profile.arabic}</span></p>
         </footer>

@@ -260,3 +260,7 @@ footer .links{justify-content:center;margin:28px 0 40px}
 .hero h1,.portrait{will-change:transform,translate}
 
 @media (max-width:760px){.filesec canvas{width:164%;left:-32%}.about img{max-height:62vh}}
+
+.cv{display:flex;gap:10px}
+@media (max-width:760px){.cv .btn{padding:8px 14px}}
+@media (max-width:760px){.cv{bottom:70px}}

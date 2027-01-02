@@ -53,7 +53,10 @@ export default function Hero() {
           <h2>Veterinary<br />Doctor.</h2>
           <p>Computer Science student · Cybersecurity.<br /> Teaching at the University of Bouira.</p>
         </div>
-        <a className="btn cv" href={asset(profile.cv)} download>Download CV</a>
+        <div className="cv">
+          <a className="btn" href={asset(profile.cv)} download>CV English</a>
+          <a className="btn" href={asset(profile.cvFr)} download>CV Français</a>
+        </div>
         <div className="proof">
           <h2 className="head">Fewer adjectives,<br />more proof.</h2>
           <div className="nums" ref={nums}>

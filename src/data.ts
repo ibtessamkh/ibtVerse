@@ -14,6 +14,7 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/khobizi-ibtessam-482781307',
   github: 'https://github.com/ibtessamkh',
   cv: 'cv/Khobizi_Ibtessam_CV.pdf',
+  cvFr: 'cv/Khobizi_Ibtessam_CV_FR.pdf',
 }
 
 export type Project = {
